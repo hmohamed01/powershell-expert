@@ -2,10 +2,11 @@
 
 Routing map for fetching authoritative cmdlet documentation as raw markdown.
 
-Every `learn.microsoft.com` page in the PowerShell docset is generated from a markdown
+Most `learn.microsoft.com` pages in the PowerShell docset are generated from a markdown
 file in a public MicrosoftDocs repository. Fetch the markdown instead of the rendered
 page: the source is a fraction of the payload, carries no navigation chrome or
-JavaScript, and preserves the syntax blocks and parameter tables verbatim.
+JavaScript, and preserves the syntax blocks and parameter tables verbatim. Windows-only
+modules are the exception — see [Windows PowerShell Modules](#2-windows-powershell-modules).
 
 ---
 
@@ -17,15 +18,15 @@ Route by what kind of command is being documented:
 |--------------------|------------|---------|
 | PowerShell engine (`Get-ChildItem`, `Write-Output`, `Invoke-Command`) | `MicrosoftDocs/PowerShell-Docs` | [Core PowerShell](#1-core-powershell) |
 | `about_*` conceptual topic | `MicrosoftDocs/PowerShell-Docs` | [Conceptual Topics](#conceptual-topics) |
-| Windows-only feature (`Get-ADUser`, `Get-DnsServerZone`, `Get-MpComputerStatus`) | `MicrosoftDocs/windows-powershell-docs` | [Windows PowerShell](#2-windows-powershell-modules) |
+| Windows-only feature (`Get-ADUser`, `Get-DnsServerZone`, `Get-MpComputerStatus`) | No public source — `learn.microsoft.com` only | [Windows PowerShell](#2-windows-powershell-modules) |
 | Gallery / package management (`Install-PSResource`, `Find-PSResource`) | `MicrosoftDocs/powershell-docs-psget` | [PSResourceGet](#3-psresourceget-and-powershellget) |
 | First-party satellite module (`Invoke-ScriptAnalyzer`, `Get-Secret`) | `MicrosoftDocs/PowerShell-Docs-Modules` | [Satellite Modules](#4-satellite-modules) |
 | Third-party Gallery module | No MicrosoftDocs source | [Third-Party Modules](#third-party-modules) |
 
 Disambiguation rule: a cmdlet whose noun names a Windows server role or feature
 (AD, DNS, DHCP, Hyper-V, Defender, BitLocker, Failover Clustering, Storage, NetTCPIP)
-lives in `windows-powershell-docs`, not `PowerShell-Docs`. The core repo covers only
-the twelve engine modules listed below.
+is documented only on Learn, not in `PowerShell-Docs`. The core repo covers only the
+twelve engine modules listed below.
 
 ---
 
@@ -45,10 +46,13 @@ https://raw.githubusercontent.com/MicrosoftDocs/PowerShell-Docs/main/reference/{
 | Folder | Covers |
 |--------|--------|
 | `5.1` | Windows PowerShell 5.1 — ships in-box with Windows |
-| `7.4` | PowerShell 7.4 LTS |
-| `7.5` | PowerShell 7.5 — current stable |
-| `7.6` | PowerShell 7.6 — preview |
+| `7.4` | PowerShell 7.4 LTS — end of support 10 November 2026 |
+| `7.5` | PowerShell 7.5 — end of support 10 November 2026 |
+| `7.6` | PowerShell 7.6 LTS — current release (GA 18 March 2026, supported to 14 November 2028) |
 | `7.7` | PowerShell 7.7 — preview |
+
+Release status comes from `reference/docs-conceptual/install/PowerShell-Support-Lifecycle.md`
+in the same repository; fetch it when the current release is in question.
 
 See [Version Selection](#version-selection) for which folder to try first.
 
@@ -56,9 +60,10 @@ See [Version Selection](#version-selection) for which folder to try first.
 `Microsoft.PowerShell.Core`, `Microsoft.PowerShell.Diagnostics`,
 `Microsoft.PowerShell.Host`, `Microsoft.PowerShell.Management`,
 `Microsoft.PowerShell.Security`, `Microsoft.PowerShell.Utility`,
-`Microsoft.WSMan.Management`, `PSDiagnostics`, `PSReadLine`, `ThreadJob`
+`Microsoft.WSMan.Management`, `PSDiagnostics`, `PSReadLine`, and the thread job module —
+`Microsoft.PowerShell.ThreadJob` under `7.6` and later, `ThreadJob` under `7.4` and `7.5`
 
-**Additional modules under `5.1`** (18 total): the above minus `ThreadJob`, plus
+**Additional modules under `5.1`** (18 total): the above minus the thread job module, plus
 `ISE`, `Microsoft.PowerShell.LocalAccounts`, `Microsoft.PowerShell.ODataUtils`,
 `Microsoft.PowerShell.Operation.Validation`, `PSScheduledJob`, `PSWorkflow`,
 `PSWorkflowUtility`
@@ -110,41 +115,57 @@ https://raw.githubusercontent.com/MicrosoftDocs/PowerShell-Docs/main/reference/d
 
 ## 2. Windows PowerShell Modules
 
-**Repository**: `MicrosoftDocs/windows-powershell-docs`
-**Branch**: `main`
+**Source**: `learn.microsoft.com` only — **no public markdown exists**
 
-Covers the ~143 Windows-only modules shipped with Windows Server and RSAT — Active
-Directory, DNS, DHCP, Hyper-V, Defender, BitLocker, Storage, Failover Clustering,
-networking, and the rest.
+Covers the modules shipped with Windows Server and RSAT — Active Directory, DNS, DHCP,
+Hyper-V, Defender, BitLocker, Storage, Failover Clustering, networking, and the rest.
+
+These pages are generated from the private `MicrosoftDocs/windows-powershell-docs-pr`
+repository. The former public mirror, `MicrosoftDocs/windows-powershell-docs`, returns
+404 for every raw, API, and repository URL. Ignore third-party mirrors and translations
+of it; they are not authoritative.
 
 **URL template**:
 
 ```
-https://raw.githubusercontent.com/MicrosoftDocs/windows-powershell-docs/main/docset/{docset}/{Module}/{Cmdlet}.md
+https://learn.microsoft.com/en-us/powershell/module/{module}/{cmdlet}?view=windowsserver{year}-ps
 ```
 
-**Docset folders**: `winserver2025-ps`, `winserver2022-ps`, `winserver2019-ps`,
-`winserver2016-ps`
+`{module}` and `{cmdlet}` are lowercase — Learn URLs are case-insensitive, so casing
+cannot cause a 404 here.
 
-Default to `winserver2025-ps`. Drop to an older docset only when the user names an
-older Windows Server version, or when a cmdlet 404s on 2025 because the feature was
-removed.
+| `{year}` | Use when |
+|----------|----------|
+| `2025` | Default; also Windows 10/11 clients |
+| `2022` | User states Windows Server 2022 |
+| `2019` | User states Windows Server 2019 |
+| `2016` | User states Windows Server 2016 |
+
+**An unsupported view fails silently.** `?view=windowsserver2012r2-ps` — or any other
+value — returns the 2025 page with no error. Only the four values above are valid; for
+an older release, fetch `2016` and state that the documentation does not cover the
+user's version.
+
+**WebFetch prompt**: `Extract the complete syntax blocks, the full parameter table with
+types, defaults, and accepted values, and the examples.` A rendered page is ~85 KB, so
+keep the prompt narrow rather than asking for the whole page.
 
 **Examples** (verified):
 
 ```
-https://raw.githubusercontent.com/MicrosoftDocs/windows-powershell-docs/main/docset/winserver2025-ps/ActiveDirectory/Get-ADUser.md
-https://raw.githubusercontent.com/MicrosoftDocs/windows-powershell-docs/main/docset/winserver2025-ps/Defender/Get-MpComputerStatus.md
-https://raw.githubusercontent.com/MicrosoftDocs/windows-powershell-docs/main/docset/winserver2025-ps/DnsServer/Get-DnsServerZone.md
+https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-aduser?view=windowsserver2025-ps
+https://learn.microsoft.com/en-us/powershell/module/defender/get-mpcomputerstatus?view=windowsserver2025-ps
+https://learn.microsoft.com/en-us/powershell/module/dnsserver/get-dnsserverzone?view=windowsserver2022-ps
 ```
 
-**Module name casing is significant** — see [Case Sensitivity](#case-sensitivity).
-Module folders use the module's own casing: `ActiveDirectory`, `DnsServer`,
-`Hyper-V`, `NetTCPIP`, `ScheduledTasks`, `SmbShare`, `Storage`, `BitLocker`,
-`Defender`, `DhcpServer`, `FailoverClusters`, `GroupPolicy`, `PKI`, `PrintManagement`,
-`ServerManager`, `Wdac`, `WindowsUpdate`.
+Common module names: `activedirectory`, `dnsserver`, `dhcpserver`, `hyper-v`,
+`nettcpip`, `scheduledtasks`, `smbshare`, `storage`, `bitlocker`, `defender`,
+`failoverclusters`, `grouppolicy`, `pki`, `printmanagement`, `servermanager`, `wdac`,
+`windowsupdate`.
 
-To confirm a module folder name, list the docset — see [Directory Discovery](#directory-discovery).
+When the session runs on a Windows host with the module installed,
+`Get-Command {Cmdlet} -Syntax` returns the installed build's syntax in a few hundred
+bytes — smaller and more accurate than any fetch.
 
 ---
 
@@ -221,8 +242,9 @@ Read the edition from context before choosing a folder:
 |-----------------------|----------------|
 | `#Requires -Version 5.1`, ISE, `PSWorkflow`, `PSScheduledJob` | `5.1` only |
 | `#Requires -Version 7.x`, `pwsh`, Linux/macOS, ternary or `??` operators | matching `7.x` only |
-| Long-term-support constraint stated | `7.4` only |
-| **No signal** | **fetch `7.5` and `5.1`** |
+| Long-term-support constraint stated | `7.6` only |
+| `7.4` or `7.5` named explicitly | that folder only — and note it reached end of support on 10 November 2026 |
+| **No signal** | **fetch `7.6` and `5.1`** |
 
 When both are fetched, compare the parameter tables and state any difference explicitly
 rather than silently presenting one edition's syntax:
@@ -242,7 +264,8 @@ Verified parameters absent from Windows PowerShell 5.1:
 | `ConvertTo-Json` | `-EnumsAsStrings` |
 | `ConvertFrom-Json` | `-AsHashtable` |
 
-Module-level differences: `ThreadJob` exists only under `7.x`; `ISE`,
+Module-level differences: the thread job module exists only under `7.x` (as
+`Microsoft.PowerShell.ThreadJob` from `7.6`, `ThreadJob` before); `ISE`,
 `Microsoft.PowerShell.LocalAccounts`, `PSWorkflow`, `PSWorkflowUtility`, and
 `PSScheduledJob` exist only under `5.1`. A 404 in one edition is frequently a
 successful fetch in the other — retry before concluding a cmdlet is undocumented.
@@ -261,10 +284,10 @@ WebFetch parses without difficulty:
 https://api.github.com/repos/{owner}/{repo}/contents/{path}
 ```
 
-**Example** — list every module folder in the Windows Server 2025 docset:
+**Example** — list every module folder for PowerShell 7.6:
 
 ```
-https://api.github.com/repos/MicrosoftDocs/windows-powershell-docs/contents/docset/winserver2025-ps
+https://api.github.com/repos/MicrosoftDocs/PowerShell-Docs/contents/reference/7.6
 ```
 
 **WebFetch prompt**: `List the "name" value of every entry whose "type" is "dir".`
@@ -282,8 +305,8 @@ lowercases a module name resolves on Learn and 404s on raw:
 
 | Result | URL |
 |--------|-----|
-| **404** | `.../winserver2025-ps/activedirectory/Get-ADUser.md` |
-| **200** | `.../winserver2025-ps/ActiveDirectory/Get-ADUser.md` |
+| **404** | `.../reference/7.6/microsoft.powershell.management/Get-ChildItem.md` |
+| **200** | `.../reference/7.6/Microsoft.PowerShell.Management/Get-ChildItem.md` |
 
 Preserve the exact casing of both the module folder and the cmdlet filename. Cmdlet
 filenames always match the cmdlet's own `Verb-Noun` casing.
@@ -320,9 +343,10 @@ returns the surrounding HTML page, not the file.
 
 ## Rendered Documentation
 
-Use `learn.microsoft.com` only when no raw markdown source exists, or when a raw fetch
-has already failed. These pages render from the repositories above, so they are never
-more current than the markdown and cost considerably more to retrieve.
+Use `learn.microsoft.com` only when no raw markdown source exists (Windows-only modules,
+Learn-only articles), or when a raw fetch has already failed. Pages with a public source
+render from the repositories above, so they are never more current than the markdown and
+cost considerably more to retrieve.
 
 | Resource | URL |
 |----------|-----|
@@ -341,8 +365,10 @@ Work through these in order:
 |-------|-----|
 | URL ends in `/` | Raw serves no directory listings — use the [contents API](#directory-discovery) |
 | Module folder lowercased | Restore exact casing — see [Case Sensitivity](#case-sensitivity) |
-| Wrong repository | A Windows role cmdlet is not in `PowerShell-Docs` — re-route via [Source Selection](#source-selection) |
-| Wrong version folder | Cmdlet may be 5.1-only (`PSWorkflow`) or 7-only (`ThreadJob`) — try the other edition |
+| URL points at `windows-powershell-docs` | That repository no longer exists — fetch the cmdlet from [Learn](#2-windows-powershell-modules) |
+| Wrong repository | A Windows role cmdlet has no raw source — fetch it from [Learn](#2-windows-powershell-modules) |
+| Wrong version folder | Cmdlet may be 5.1-only (`PSWorkflow`) or 7-only (thread jobs) — try the other edition |
+| Thread job cmdlet 404s under `7.6`+ | The module folder is `Microsoft.PowerShell.ThreadJob`, not `ThreadJob` |
 | Wrong module folder | List the version folder via the contents API |
 | `github.com` host | Convert to `raw.githubusercontent.com` — see [URL Conversion](#url-conversion) |
 | Cmdlet genuinely undocumented | Fall through to WebSearch, then state the uncertainty |

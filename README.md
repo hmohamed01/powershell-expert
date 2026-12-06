@@ -1,7 +1,7 @@
 # PowerShell Expert Skill
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/Version-1.2.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.2.1-green.svg)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20|%20PowerShell%207+-blue.svg)](https://github.com/PowerShell/PowerShell)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-Skill-blueviolet.svg)](https://claude.ai/code)
 
@@ -79,8 +79,41 @@ powershell-expert/
 - [PowerShell Docs](https://learn.microsoft.com/en-us/powershell/)
 - [PowerShell Gallery](https://www.powershellgallery.com/)
 - [Module Browser](https://learn.microsoft.com/en-us/powershell/module/)
-- [PowerShell-Docs (raw)](https://raw.githubusercontent.com/MicrosoftDocs/PowerShell-Docs/live/reference/)
-- [PSResourceGet Docs (raw)](https://raw.githubusercontent.com/MicrosoftDocs/powershell-docs-psget/live/powershell-gallery/powershellget-3.x/Microsoft.PowerShell.PSResourceGet/)
+- [PowerShell-Docs source](https://github.com/MicrosoftDocs/PowerShell-Docs/tree/main/reference)
+- [PSResourceGet Docs source](https://github.com/MicrosoftDocs/PowerShell-Docs-PSGet/tree/main/powershell-gallery/powershellget-3.x/Microsoft.PowerShell.PSResourceGet)
+
+## Skill Development
+
+`powershell-expert.skill` is a committed binary, so it goes stale the moment a source file is
+committed without repacking. A versioned pre-commit hook closes that gap. Run once per
+clone:
+
+```bash
+./.githooks/install.sh
+```
+
+That sets `core.hooksPath` to the tracked `.githooks/` directory — git does not clone
+`.git/hooks`, so a hook only survives if it is committed and pointed at explicitly.
+
+The hook repacks `powershell-expert.skill` **only when something under `powershell-expert/` is
+staged**, and packs from the git index rather than the working tree — so the archive always
+matches the commit, even under partial staging (`git add -p`). Commits that touch only the
+README or changelog leave the archive untouched.
+
+```
+$ git commit -m "Add splatting examples"
+pre-commit: repacked powershell-expert.skill ( 24K)
+```
+
+| Situation | Hook behaviour |
+|-----------|----------------|
+| Staged change under `powershell-expert/` | Repacks and stages the archive |
+| Only non-skill files staged | Skips; archive untouched |
+| Skill directory deleted | Drops the stale archive from the commit |
+| Symlink staged under `powershell-expert/` | Blocks the commit, so a link target outside the repo is never packed |
+| `zip` unavailable | Warns and lets the commit proceed |
+
+Bypass once with `git commit --no-verify`.
 
 ## License
 

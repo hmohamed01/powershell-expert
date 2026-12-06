@@ -176,10 +176,11 @@ When recommending modules, search the PowerShell Gallery. These are common start
 ## Documentation Lookup
 
 Verify cmdlet syntax and module availability against live sources rather than recalled
-detail. Every `learn.microsoft.com` PowerShell page is generated from markdown in a
+detail. Most `learn.microsoft.com` PowerShell pages are generated from markdown in a
 public MicrosoftDocs repository — **fetch the markdown, not the rendered page**. The
 source is far smaller, carries no navigation chrome or JavaScript, and preserves syntax
-blocks and parameter tables verbatim.
+blocks and parameter tables verbatim. Windows-only modules are the exception: their
+source repository is private, so they are fetched from Learn.
 
 ### Raw Markdown Sources (WebFetch)
 
@@ -190,14 +191,19 @@ directly from the templates below — do not search for it first.
 |--------------|--------------|
 | **Core PowerShell**<br>`Get-ChildItem`, `Write-Output`, `Invoke-Command` | `https://raw.githubusercontent.com/MicrosoftDocs/PowerShell-Docs/main/reference/{version}/{Module}/{Cmdlet}.md` |
 | **Conceptual**<br>`about_Splatting`, `about_CommonParameters` | `https://raw.githubusercontent.com/MicrosoftDocs/PowerShell-Docs/main/reference/{version}/Microsoft.PowerShell.Core/About/{about_Topic}.md` |
-| **Windows-only**<br>`Get-ADUser`, `Get-DnsServerZone`, `Get-MpComputerStatus` | `https://raw.githubusercontent.com/MicrosoftDocs/windows-powershell-docs/main/docset/winserver2025-ps/{Module}/{Cmdlet}.md` |
+| **Windows-only** (no public markdown — Learn only)<br>`Get-ADUser`, `Get-DnsServerZone`, `Get-MpComputerStatus` | `https://learn.microsoft.com/en-us/powershell/module/{module}/{cmdlet}?view=windowsserver{year}-ps` |
 | **Gallery / packaging**<br>`Install-PSResource`, `Find-PSResource` | `https://raw.githubusercontent.com/MicrosoftDocs/powershell-docs-psget/main/powershell-gallery/powershellget-3.x/Microsoft.PowerShell.PSResourceGet/{Cmdlet}.md` |
 | **Satellite modules**<br>`Invoke-ScriptAnalyzer`, `Get-Secret` | `https://raw.githubusercontent.com/MicrosoftDocs/PowerShell-Docs-Modules/main/reference/ps-modules/{Module}/{Cmdlet}.md` |
 
-`{version}` is one of `5.1`, `7.4`, `7.5`, `7.6`, `7.7`. Pin it from context —
-`#Requires`, `pwsh`, ISE, or a stated platform. **With no signal, fetch both `7.5` and
-`5.1` and state any parameter difference**, since the wrong edition yields syntax that
-looks authentic but fails on the user's shell.
+`{version}` is one of `5.1`, `7.4`, `7.5`, `7.6`, `7.7`. `7.6` is the current LTS
+release; `7.4` and `7.5` reached end of support on 10 November 2026; `7.7` is preview.
+Pin it from context — `#Requires`, `pwsh`, ISE, or a stated platform. **With no signal,
+fetch both `7.6` and `5.1` and state any parameter difference**, since the wrong edition
+yields syntax that looks authentic but fails on the user's shell.
+
+For Windows-only modules, `{module}` and `{cmdlet}` are lowercase and `{year}` is `2025`
+(default, also Windows 10/11), `2022`, `2019`, or `2016`. **Any other value silently
+returns the 2025 page**, so state when the user's release is not covered.
 
 **WebFetch prompt**: `Extract the complete syntax blocks, the full parameter table with
 types and defaults, and the examples.`
@@ -205,8 +211,9 @@ types and defaults, and the examples.`
 Three rules govern URL construction:
 
 1. **Case matters.** Raw paths are case-sensitive where `learn.microsoft.com` is not.
-   `.../activedirectory/Get-ADUser.md` returns 404; `.../ActiveDirectory/Get-ADUser.md`
-   returns 200. Preserve the module's own casing.
+   `.../7.6/microsoft.powershell.management/Get-ChildItem.md` returns 404;
+   `.../7.6/Microsoft.PowerShell.Management/Get-ChildItem.md` returns 200. Preserve the
+   module's own casing.
 2. **Never point at a folder.** Raw serves blobs only — any URL ending in `/` returns
    404. There is no directory-listing endpoint.
 3. **Convert page URLs.** Rewrite `github.com/{owner}/{repo}/blob/{branch}/{path}` to
@@ -224,7 +231,7 @@ Escalate only on failure, one step at a time:
 |------|------|----------|
 | 1 | **WebFetch** raw markdown | Default — always attempt first |
 | 2 | **WebFetch** contents API<br>`https://api.github.com/repos/{owner}/{repo}/contents/{path}` | A folder name is unknown. Returns plain JSON that parses cleanly; 60 requests/hour unauthenticated |
-| 3 | **WebFetch** `learn.microsoft.com` | No raw source exists (third-party modules, Learn-only articles) |
+| 3 | **WebFetch** `learn.microsoft.com` | No raw source exists (Windows-only modules, third-party modules, Learn-only articles) |
 | 4 | **WebSearch** | Path cannot be derived. Query: `{Cmdlet-Name} site:learn.microsoft.com/en-us/powershell` — then convert the result back to a raw URL and return to step 1 |
 | 5 | Local execution | Tools unavailable. Ask the user to run `Get-Help {Cmdlet} -Full` or `Get-Command {Cmdlet} -Syntax` |
 

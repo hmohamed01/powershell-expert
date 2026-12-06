@@ -2,6 +2,20 @@
 
 All notable changes to the powershell-expert skill are documented in this file.
 
+## [1.2.1] - 2026-12-05
+
+### Fixed
+- Windows-only modules (`Get-ADUser`, `Get-DnsServerZone`, `Get-MpComputerStatus`) routed to `MicrosoftDocs/windows-powershell-docs`, which no longer exists — every raw, API, and repository URL returned 404. They now route to `learn.microsoft.com/en-us/powershell/module/{module}/{cmdlet}?view=windowsserver{year}-ps`, the only remaining source
+- Version policy defaulted to PowerShell 7.5 and mapped LTS requests to 7.4; both reached end of support on 10 November 2026. The default is now 7.6, the current LTS release
+- `ThreadJob` module folder renamed to `Microsoft.PowerShell.ThreadJob` from 7.6 onward; raw URLs built with the old name returned 404
+- README raw documentation links pointed at folders on the `live` branch and returned 404; replaced with browsable `main` branch links
+- Case-sensitivity and directory-discovery examples pointed at the deleted repository; replaced with verified `PowerShell-Docs` 7.6 examples
+
+### Added
+- Warning that an unsupported `?view=` value silently returns the Windows Server 2025 page instead of failing
+- `doc-sources.md` entry in CLAUDE.md architecture list
+- Versioned `.githooks/pre-commit` hook that repacks `powershell-expert.skill` from the git index whenever skill sources are staged, plus `.githooks/install.sh` to enable it per clone. Both are identical to the hooks in the sibling skill repositories
+
 ## [1.2.0] - 2026-09-12
 
 ### Added
