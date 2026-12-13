@@ -9,6 +9,50 @@ Develop production-quality PowerShell scripts, tools, and GUIs using Microsoft b
 
 ## Quick Reference
 
+### Windows Compatibility And Encoding
+
+When a script may be launched by a `.bat` file, test it with Windows PowerShell 5.1
+(`powershell.exe`), not only PowerShell 7 (`pwsh`):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\script.ps1
+```
+
+Compatibility and encoding rules for Windows hosts:
+
+- Save `.ps1` files containing non-ASCII text (Chinese, accented Latin, typographic quotes)
+  as **UTF-8 with BOM**. Without the BOM, Windows PowerShell 5.1 decodes the file as ANSI,
+  and the resulting parser errors — `Missing expression after ','`, repeated
+  `Unexpected token '}'` — point at syntax, so they send you to a line far from the actual
+  cause, which is invisible in the editor.
+- Avoid PowerShell 7-only syntax when 5.1 must still work. For example, don't use
+  `$value = if (...) { ... }`; assign inside normal `if` / `else` blocks.
+- Set the console output encoding when non-ASCII output may appear:
+
+```powershell
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+```
+
+- For text reads, searches, and edits, pass `-Encoding UTF8` explicitly rather than relying
+  on defaults, which differ between 5.1 and 7:
+
+```powershell
+Select-String -Path .\src\*.ps1 -Pattern 'TargetText' -Encoding UTF8
+Get-Content -Path .\file.ps1 -Encoding UTF8 -TotalCount 80
+$content = Get-Content -Path .\Program.cs -Raw -Encoding UTF8
+$content | Out-File -FilePath .\Program.cs -Encoding UTF8 -NoNewline
+```
+
+- Creating a symbolic link requires administrator privileges (or Developer Mode). Under
+  normal user permissions, prefer a junction for directory links:
+
+```powershell
+New-Item -ItemType Junction -Path "C:\link" -Target "C:\source"
+```
+
+Use `New-Item -ItemType SymbolicLink` only when admin rights are available or a true
+symlink is specifically required.
+
 ### Script Structure
 ```powershell
 #Requires -Version 5.1
