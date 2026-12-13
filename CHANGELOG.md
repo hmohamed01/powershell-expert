@@ -2,6 +2,18 @@
 
 All notable changes to the powershell-expert skill are documented in this file.
 
+## [1.2.2] - 2026-12-13
+
+### Added
+- Windows Compatibility And Encoding section in Quick Reference for scripts that may be launched from a `.bat` file: test them with Windows PowerShell 5.1 (`powershell.exe`), not only PowerShell 7 (`pwsh`)
+- Rule that `.ps1` files containing non-ASCII text are saved as UTF-8 with BOM — without the BOM, 5.1 decodes the file as ANSI, and the resulting parser errors (`Missing expression after ','`, repeated `Unexpected token '}'`) point at syntax, sending you to a line far from the actual cause, which stays invisible in the editor
+- Warning against PowerShell 7-only syntax when 5.1 must still work, with `$value = if (...) { ... }` as the example
+- `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` for non-ASCII console output, and explicit `-Encoding UTF8` on reads, searches, and writes instead of defaults that differ between 5.1 and 7
+- `New-Item -ItemType Junction` as the normal-user replacement for `-ItemType SymbolicLink`, which needs administrator privileges or Developer Mode
+
+### Fixed
+- `powershell-expert.skill` repacked from the committed sources. The archive on `main` predated the 1.2.1 source edits, so all six files inside it — including `SKILL.md` itself — lagged behind the repository, and installing from the packaged archive gave an older skill than the source tree
+
 ## [1.2.1] - 2026-12-05
 
 ### Fixed
